@@ -76,6 +76,37 @@ Replay of the real-time forecasts against PRISM (`scripts/replay.py`):
 
 Read these as rough guides. Tail events are rare, so the samples are small.
 
+## Water supply context
+
+Dry and warm-dry alert issues, and the basin page while such an alert is on, carry a short note on what these alarms
+have meant for the seasonal water supply outlook. It comes from a hindcast that joins this site's week-2 alarms
+(`static/hindcast_issues.csv`) to a simple statistical forecast of April to July streamflow volume at each basin's
+gauge: the first principal component of SNOTEL snow water equivalent and water-year precipitation, regressed on NRCS
+adjusted volume and refitted without the test year. The question asked: when an alarm was on, how did the forecast
+made at the end of the alarm week differ from the one expected with ordinary weather?
+
+November to February starts, odds at the 15% alert level for dry or warm-dry (`static/water_supply.csv`):
+
+| Alarm odds from | Winters | Alarm cases | Mean shift in the next forecast | Lower than expected |
+|---|---|---|---|---|
+| GEFS alone | 2000-2019 | 58 in 12 winters | -7.2% of average volume (90% range -9.5 to -3.9) | 86% of cases |
+| GEFS and ECMWF | 2006-2019 | 43 in 8 winters | -5.8% (-8.8 to -2.3) | 79% of cases |
+
+Without an alarm the same forecast came in 2 to 3% higher than expected on average. The note quotes the span between
+the two rows, the middle half of the cases (3 to 11% lower) and the basin's share in thousand acre-feet (average
+volume 1991-2026: Boise 1,202, Snake above Heise 3,193, SF Payette 400, Weiser 358, Big Wood 224).
+
+Read it narrowly:
+
+- It is about the next forecast update, two weeks after the alarm. The season's final volume showed no clear
+  difference after an alarm.
+- It covers alarm weeks ending from late December to early March, with three target dates a winter (the 1st of
+  January, February and March), so the note appears only for starts from 10 December to 1 March.
+- The volume forecast is a stand-in built for this test, not an NRCS or River Forecast Center forecast.
+- Cold-wet and warm-wet alarms get no note: their effect on the next forecast was small or unclear (+4.5% and +2%).
+
+The analysis code lives in the project's research repository, which is not public yet.
+
 ## Repository
 
 | Path | What |
@@ -86,7 +117,7 @@ Read these as rough guides. Tail events are rare, so the samples are small.
 | `ews/page.py` | The web pages: map landing page, basin pages with Swain-style member tables, archive |
 | `scripts/build_map.py` | Builds the map layers in `static/map/` from USGS WBD and us-atlas |
 | `vendor/leaflet/` | Leaflet 1.9.4 (BSD-2-Clause), served with the site |
-| `static/` | Basin polygons, grid weights, reforecast climates, calibration, PRISM basin means |
+| `static/` | Basin polygons, grid weights, reforecast climates, calibration, PRISM basin means, water supply note numbers |
 | `scripts/replay.py` | Replays past real-time forecasts and scores them against PRISM |
 | `scripts/build_static.py` | Rebuilds `static/` from reforecast basin extracts (not included) |
 | `.github/workflows/lookout.yml` | Runs daily at 18:30 UTC; commits to the `products` branch and deploys the site |

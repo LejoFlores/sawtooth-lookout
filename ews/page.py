@@ -122,7 +122,7 @@ td.muted{{opacity:.6}} .mut,small{{color:var(--mut)}} .warn{{color:var(--hib)}} 
 .top h1 a{{text-decoration:none;display:inline-flex;align-items:center;gap:16px;font-weight:700;letter-spacing:-.02em}}
 .top h1 img{{width:clamp(52px,8vw,72px);height:auto}}
 #theme{{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:16px;background:var(--lo);color:var(--fg);cursor:pointer}}
-.wrap{{overflow-x:auto}} {TREND_CSS} .disc{{border:1px solid var(--hib);border-radius:6px;padding:8px 10px}} a{{color:inherit}}
+.wrap{{overflow-x:auto}} {TREND_CSS} .disc{{border:1px solid var(--hib);border-radius:6px;padding:8px 10px}} .ctx{{border:1px solid var(--mut);border-radius:6px;padding:8px 10px}} a{{color:inherit}}
 {PLUME_CSS}{MAP_CSS}
 </style></head><body>
 <header class=top><h1><a href="{up or './'}"><img src="{up}logo.svg" alt="" width=72 height=72>Sawtooth Lookout</a></h1>
@@ -154,10 +154,21 @@ ODDS_NOTE = ("<p class=mut>Calibrated odds that the week ends in the tail of bas
              "1.5 times the usual rate. Hover for each model's raw member share.</p>")
 
 
+def water_supply(o, bn):
+    """The water supply sentences for a basin with a dry or warm-dry alert on ('' otherwise)."""
+    for a in o["alerts"]:
+        note = C.water_supply_note(bn, a["event"], o["init"]) if a["basin"] == bn else ""
+        if note:
+            return (f"<p class=ctx><b>Water supply context.</b> {html.escape(note)} "
+                    "<a href='https://github.com/LejoFlores/sawtooth-lookout#water-supply-context'>How this was measured</a>.</p>")
+    return ""
+
+
 def render_basin(o, h, bn, up):
     b = o["basins"][bn]
     body = (f"<p><a href='../'>&larr; Map and all basins</a></p><h2>{html.escape(b['name'])}</h2>"
             f"<h3>Week-2 odds</h3>{ODDS_NOTE.format(lvl=C.A['alert_odds'])}{odds_table(o, [bn], link=False)}"
+            f"{water_supply(o, bn)}"
             f"{trend_section(o, h, [bn]).replace('<h2>', '<h3>').replace('</h2>', '</h3>')}"
             f"{plume_section(o, [bn])}")
     return shell(o, up, f"Sawtooth Lookout: {b['name']}", body)
