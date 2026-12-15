@@ -30,6 +30,9 @@ def main():
     if args.dry_run or not (repo and tok):
         for t, a in want.items():
             print("would alert:", t, f"{a['odds']:.0%}")
+            ws = C.water_supply_note(a["basin"], a["event"], o["init"])
+            if ws:
+                print("  Water supply context.", ws)
         return
     api = f"https://api.github.com/repos/{repo}"
     s = requests.Session()
@@ -51,13 +54,16 @@ def main():
         body = (f"Start {o['init']}: week 2 ({o['week2_dates'][0]} to {o['week2_dates'][1]}) odds **{a['odds']:.0%}**{was} "
                 f"against a usual {b['base_rate']:.0%}. GEFS member share {b['share_gefs']:.0%}"
                 + ("" if b["share_ecmwf"] is None else f", ECMWF {b['share_ecmwf']:.0%}") + "."
-                + (f"\n\n{page}" if page else "")
-                + "\n\n_Experimental research product (Sawtooth Lookout, Boise State University). Not an official "
+                + (f"\n\n{page}" if page else ""))
+        ws = C.water_supply_note(a["basin"], a["event"], o["init"])
+        foot = ("\n\n_Experimental research product (Sawtooth Lookout, Boise State University). Not an official "
                 "forecast; see the National Weather Service for official forecasts and warnings._")
         if t in open_:
-            s.post(f"{api}/issues/{open_[t]['number']}/comments", json=dict(body="Still on. " + body)).raise_for_status()
-        else:
-            s.post(f"{api}/issues", json=dict(title=t, body=body, labels=[LABEL])).raise_for_status()
+            s.post(f"{api}/issues/{open_[t]['number']}/comments",
+                   json=dict(body="Still on. " + body + foot)).raise_for_status()
+        else:       # the water supply sentence goes on the issue that opens the alert, not on every daily comment
+            s.post(f"{api}/issues", json=dict(title=t, body=body + (f"\n\n**Water supply context.** {ws}" if ws else "") + foot,
+                                               labels=[LABEL])).raise_for_status()
         print("alert:", t)
     for t, i in open_.items():
         if t not in want:

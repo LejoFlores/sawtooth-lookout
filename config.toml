@@ -28,6 +28,14 @@ alert_odds = 0.15         # calibrated odds that open an alert (see static/hindc
 seasons = { "Nov-Feb" = [11, 12, 1, 2], "Mar-Apr" = [3, 4], "May-Jun" = [5, 6] }
 alert_seasons = ["Nov-Feb"]
 
+[water_supply]
+# One sentence on dry and warm-dry alerts: what such alarms meant for the next April-July volume forecast in the
+# hindcast (static/water_supply.csv; see "Water supply context" in the README). Shown only for starts inside the
+# part of the year the hindcast covers (month-day, wrapping the new year).
+events = ["dry", "warm-dry"]
+first = "12-10"
+last = "03-01"
+
 [output]
 static = "static"
 products = "products"     # overridden by $EWS_PRODUCTS

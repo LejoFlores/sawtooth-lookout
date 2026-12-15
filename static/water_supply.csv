@@ -1,0 +1,6 @@
+basin,mean_volume_kaf,shift_lo_pct,shift_hi_pct,mid_lo_pct,mid_hi_pct,lower_in_10,typical_kaf,cases_gefs,winters_gefs,mean_gefs_pct,cases_both,winters_both,mean_both_pct
+big_wood_hailey,224,6,7,3,11,8,15,58,12,7.2,43,8,5.8
+boise_nr_boise,1202,6,7,3,11,8,80,58,12,7.2,43,8,5.8
+sf_payette_lowman,400,6,7,3,11,8,25,58,12,7.2,43,8,5.8
+snake_heise,3193,6,7,3,11,8,210,58,12,7.2,43,8,5.8
+weiser_nr_weiser,358,6,7,3,11,8,25,58,12,7.2,43,8,5.8
