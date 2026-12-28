@@ -100,8 +100,7 @@ background:var(--lo);color:var(--fg);cursor:pointer} .evbtn button.on{background
   function tip(s) {
     return '<b>' + s.name + '</b><br>' + EV.map(function(e) {
       var v = s.w[e];
-      if (v.odds === null || v.base_rate === null) return LAB[e] + ': n/a';
-      return LAB[e] + ': ' + Math.round(100 * v.odds) + '%' +
+      return LAB[e] + ': ' + (v.odds === null ? 'n/a' : Math.round(100 * v.odds) + '%') +
         ' (usual ' + Math.round(100 * v.base_rate) + '%' + (v.hindcast_roc === null ? '' : ', skill ' + v.hindcast_roc) + ')';
     }).join('<br>');
   }
