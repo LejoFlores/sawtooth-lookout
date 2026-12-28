@@ -14,6 +14,9 @@ on:
       init:
         description: "Start date (YYYY-MM-DD) or latest"
         default: latest
+      replay_args:
+        description: "Extra arguments for replay mode, e.g. --months 3,4 --first 2026-03-01 --last 2026-04-30 --freq D"
+        default: ""
       publish:
         description: "Commit products, update the site and open/close alert issues"
         type: boolean
@@ -83,7 +86,17 @@ jobs:
 
       - name: Replay past winters
         if: env.MODE == 'replay' || env.MODE == 'both'
-        run: python scripts/replay.py
+        env:
+          REPLAY_ARGS: ${{ inputs.replay_args }}
+        run: python scripts/replay.py $REPLAY_ARGS
+
+      - name: Keep the replay tables with the run
+        if: always() && (env.MODE == 'replay' || env.MODE == 'both')
+        uses: actions/upload-artifact@v4
+        with:
+          name: replay
+          path: ${{ env.EWS_PRODUCTS }}/replay/
+          if-no-files-found: ignore
 
       - name: Commit products
         if: always() && (env.PUBLISH == 'true' || github.event_name == 'push')

@@ -6,7 +6,13 @@ ECMWF: ECMWF open data at 0.25 deg exists from about March 2024, so the combined
 Each start gives the GEFS-only and (when ECMWF exists) the combined week-2 odds; outcomes come from PRISM as in the
 hindcast (observed window beyond the 10th/90th percentile of the same window in the other water years).
 Output: $EWS_PRODUCTS/replay/replay_issues.csv and replay_scores.csv
-Run (from the repository root): python3 scripts/replay.py [--first 2020-11-01] [--last 2026-02-28] [--no-ecmwf]
+Run (from the repository root): python3 scripts/replay.py [--first 2020-11-01] [--last 2026-02-28] [--no-ecmwf] [--archive-only]
+
+Other parts of the year: --months 3,4 replays March and April starts (any months that have a calibration season in
+config.toml), and --freq D takes every daily start instead of Wednesdays. Such a run is a study, not the published
+check: it writes replay_issues_<tag>.csv and replay_scores_<tag>.csv (--tag, by default made from the months and
+frequency) and leaves the Nov-Feb files alone. The odds are scored whether or not the months are in alert_seasons;
+nothing here opens an alert. Example: python3 scripts/replay.py --months 3,4 --first 2026-03-01 --last 2026-04-30 --freq D
 """
 import argparse
 import sys
@@ -30,8 +36,13 @@ def auc(p, o):
     return (r[o].sum() - o.sum() * (o.sum() + 1) / 2) / (o.sum() * (~o).sum())
 
 
+DEFAULT_MONTHS = (11, 12, 1, 2)
+
+
 def score(R_):
     rows = []
+    if R_.empty:
+        return pd.DataFrame(rows)
     for prod, g in R_.groupby("product"):
         for ev in C.A["events"]:
             o, q, sh = g[f"obs_{ev}"].values, g[f"odds_{ev}"].values, g[f"share_{ev}"].values
@@ -50,16 +61,30 @@ def main():
     ap.add_argument("--first", default="2020-11-01")
     ap.add_argument("--last", default="2026-02-28")
     ap.add_argument("--no-ecmwf", action="store_true")
+    ap.add_argument("--archive-only", action="store_true",
+                    help="ECMWF from the dynamical.org archive only: skip the slow GRIB mirror when a start is not there")
+    ap.add_argument("--months", default=",".join(map(str, DEFAULT_MONTHS)),
+                    help="start months to replay, e.g. 3,4 (default: the alert season, Nov-Feb)")
+    ap.add_argument("--freq", default="W-WED", help="pandas frequency of the starts (default W-WED; D = daily)")
+    ap.add_argument("--tag", default=None, help="suffix of the output files (default: from --months and --freq)")
     args = ap.parse_args()
+    months = tuple(int(m) for m in args.months.split(","))
+    bad = [m for m in months if C.season(pd.Timestamp(2001, m, 1)) is None]
+    if bad:
+        raise SystemExit(f"no calibration season in config.toml for month(s) {bad}")
+    tag = args.tag
+    if tag is None and (set(months) != set(DEFAULT_MONTHS) or args.freq != "W-WED"):
+        tag = "m" + "-".join(map(str, months)) + ("" if args.freq == "W-WED" else f"_{args.freq.lower()}")
+    sfx = f"_{tag}" if tag else ""
     out = C.PRODUCTS / "replay"
     out.mkdir(parents=True, exist_ok=True)
-    fp = out / "replay_issues.csv"
+    fp = out / f"replay_issues{sfx}.csv"
     done = pd.read_csv(fp) if fp.exists() else pd.DataFrame(columns=["issue", "product"])
     To, Po = C.load_truth()
     ds = S.gefs_open()
     have = pd.DatetimeIndex(ds.init_time.values)
-    starts = [t for t in pd.date_range(args.first, args.last, freq="W-WED")
-              if t.month in (11, 12, 1, 2) and t in have]
+    starts = [t for t in pd.date_range(args.first, args.last, freq=args.freq)
+              if t.month in months and t in have]
     rows = done.to_dict("records")
     for t0 in starts:
         want_ec = not args.no_ecmwf and t0 >= pd.Timestamp("2024-03-01")
@@ -79,7 +104,7 @@ def main():
                 got = S.ecmwf_zarr_window(t0, *R.W["week2"])
             except Exception:  # noqa: BLE001 - not in the archive: try the GRIB mirror below
                 pass
-        if got is not None or (want_ec and S.ecmwf_available(t0)):
+        if got is not None or (want_ec and not args.archive_only and S.ecmwf_available(t0)):
             try:
                 T, P, _, _ = got or S.ecmwf_window(t0, *R.W["week2"])
                 T, P = S.ecmwf_split(T)["ecmwf"], S.ecmwf_split(P)["ecmwf"]
@@ -93,7 +118,8 @@ def main():
             continue
         for prod, o in products.items():
             for bi, bn in enumerate(C.BASINS):
-                r = dict(issue=str(t0.date()), wy=t0.year + (t0.month >= 10), product=prod, basin=bn)
+                r = dict(issue=str(t0.date()), wy=t0.year + (t0.month >= 10), product=prod, basin=bn,
+                         obs_pct_T=round(float(op["T"][0, bi]), 3), obs_pct_P=round(float(op["P"][0, bi]), 3))
                 for ev in C.A["events"] + C.A["watch_events"]:
                     v = o["basins"][bn]["week2"][ev]
                     s, tail = C.EVENTS[ev]
@@ -105,7 +131,7 @@ def main():
         pd.DataFrame(rows).to_csv(fp, index=False)
     Rr = pd.DataFrame(rows)
     sc = score(Rr)
-    sc.to_csv(out / "replay_scores.csv", index=False)
+    sc.to_csv(out / f"replay_scores{sfx}.csv", index=False)
     print(sc.to_string(index=False))
 
 
