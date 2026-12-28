@@ -39,7 +39,9 @@ def write(o, mem, h, day, root=None):
 def render(o, base, up):
     from . import page as Pg
     units = pd.read_csv(C.STATIC / "huc8_units.csv", dtype=str)
-    U = {r.huc8: dict(name=r["name"], tier=r.tier) for _, r in units.iterrows() if r.huc8 in o["units"]}
+    # tier in huc8_units.csv is a sentence ("1: NRCS forecast point inside and snow sites"); the page needs its number
+    U = {r.huc8: dict(name=r["name"], tier=str(r.tier).split(":")[0].strip())
+         for _, r in units.iterrows() if r.huc8 in o["units"]}
     cfg = dict(base=base, units=U, events=o["events"], lab={e: Pg.EV_LABEL[e] for e in o["events"]},
                flag={e: Pg.FLAG[e] for e in o["events"]}, col={e: Pg.COL[e] for e in o["events"]},
                lv=o["alert_odds"], tail=C.A["tail"], w2=list(C.A["week2"]), init=o["init"],
