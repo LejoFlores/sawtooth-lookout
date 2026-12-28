@@ -28,9 +28,9 @@ def write(o, mem, h, day, root=None):
         trend = {} if g is None else {
             ev: [None if pd.isna(x) else round(float(x), 3) for x in e.set_index("init").odds.reindex(inits)]
             for ev, e in g.groupby("event")}
-        json.dump(dict(huc8=uid, name=u["name"], init=o["init"], week2=u["week2"], members=mem[uid],
-                       trend=dict(init=list(inits), odds=trend)),
-                  open(day / f"{uid}.json", "w"), separators=(",", ":"))
+        C.write_json(dict(huc8=uid, name=u["name"], init=o["init"], week2=u["week2"], members=mem[uid],
+                          trend=dict(init=list(inits), odds=trend)),
+                     day / f"{uid}.json", separators=(",", ":"))
     (day / "index.html").write_text(render(o, "./", "../../"))
     if root is not None:
         (root / "index.html").write_text(render(o, f"../{o['init'].replace('-', '')}/huc8/", "../"))

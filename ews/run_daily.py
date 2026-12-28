@@ -141,11 +141,11 @@ def run_one(ds, t0, use_ecmwf):
     C.PRODUCTS.mkdir(parents=True, exist_ok=True)
     d = C.PRODUCTS / f"{t0:%Y%m%d}"
     d.mkdir(exist_ok=True)
-    json.dump(o, open(d / "alarms.json", "w"), indent=1)
+    C.write_json(o, d / "alarms.json", indent=1)
     lp = C.PRODUCTS / "latest.json"
     newest = not lp.exists() or json.load(open(lp))["init"] <= o["init"]
     if newest:
-        json.dump(o, open(lp, "w"), indent=1)
+        C.write_json(o, lp, indent=1)
     hp = C.PRODUCTS / "history.csv"
     h = history_rows(o)
     if hp.exists():

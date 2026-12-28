@@ -96,7 +96,7 @@ def run(ds, t0, ecmwf, newest=True, prefix="west", days=None):
     p.mkdir(parents=True, exist_ok=True)
     day = C.PRODUCTS / f"{t0:%Y%m%d}"
     day.mkdir(exist_ok=True)
-    json.dump(o, open(day / f"{prefix}.json", "w"))
+    C.write_json(o, day / f"{prefix}.json")
     hp, h = p / "history.csv", history_rows(o)
     if hp.exists():
         old = pd.read_csv(hp, dtype=str).rename(columns={"huc4": "unit"}).astype({"share": float, "odds": float})
@@ -106,7 +106,7 @@ def run(ds, t0, ecmwf, newest=True, prefix="west", days=None):
         from . import unitpage
         unitpage.write(o, mem, h, day / prefix, p if newest else None)
     if newest:
-        json.dump(o, open(p / "latest.json", "w"))
+        C.write_json(o, p / "latest.json")
         if prefix == "west":
             (p / "index.html").write_text(render(o))
     n = sum(1 for u in o["units"].values() for v in u["week2"].values() if v["odds"] is not None and v["odds"] >= o["alert_odds"])
@@ -171,7 +171,8 @@ background:var(--lo);color:var(--fg);cursor:pointer}} .evbtn button.on{{backgrou
   function tip(s) {{
     return '<b>' + s.name + '</b><br>' + EV.map(function(e) {{
       var v = s.w[e];
-      return LAB[e] + ': ' + (v.odds === null ? 'n/a' : Math.round(100 * v.odds) + '%') +
+      if (v.odds === null || v.base_rate === null) return LAB[e] + ': n/a';
+      return LAB[e] + ': ' + Math.round(100 * v.odds) + '%' +
         ' (usual ' + Math.round(100 * v.base_rate) + '%' + (v.hindcast_roc === null ? '' : ', skill ' + v.hindcast_roc) + ')';
     }}).join('<br>');
   }}

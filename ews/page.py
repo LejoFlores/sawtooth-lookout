@@ -58,7 +58,7 @@ def figure(o, h, path):
 
 def cell(v, alerting, alert_ev):
     odds, base = v["odds"], v["base_rate"]
-    if not np.isfinite(odds):
+    if odds is None or not np.isfinite(odds):      # None when read back from JSON, NaN straight from make()
         return "<td class=na>n/a</td>"
     lvl = "hi" if odds >= C.A["alert_odds"] else ("mid" if odds >= 1.5 * base else "lo")
     if not (alerting and alert_ev):
@@ -479,6 +479,9 @@ def basin_status(o, h):
         lines = []
         for ev in C.A["events"]:
             v = b["week2"][ev]
+            if v["odds"] is None or not np.isfinite(v["odds"]):    # no calibration for this season
+                lines.append(f"{EV_LABEL[ev]}: n/a")
+                continue
             if v["odds"] >= C.A["alert_odds"]:
                 lv = "hi"
             elif v["odds"] >= 1.5 * v["base_rate"] and lv == "lo":
