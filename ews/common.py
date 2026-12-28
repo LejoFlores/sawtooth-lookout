@@ -1,4 +1,6 @@
 """Config, static files and the alarm arithmetic shared by the live run, the replay and build_static."""
+import json
+import math
 import os
 import tomllib
 from pathlib import Path
@@ -22,6 +24,24 @@ EVENTS = {"dry": ("P", "lo"), "wet": ("P", "hi"), "warm": ("T", "hi"), "cold": (
 def season(t):
     m = pd.Timestamp(t).month
     return next((k for k, v in A["seasons"].items() if m in v), None)
+
+
+def _finite(o):
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _finite(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_finite(v) for v in o]
+    return o
+
+
+def write_json(o, path, **kw):
+    """json.dump that writes null where a number is NaN or infinite. Python's default writes a bare NaN, which is
+    not JSON and which a browser's parser rejects. That happens for starts outside the calibrated seasons
+    (July to October), when there are no odds and no base rate."""
+    with open(path, "w") as f:
+        json.dump(_finite(o), f, allow_nan=False, **kw)
 
 
 def weights(lat, lon, basins=None):
