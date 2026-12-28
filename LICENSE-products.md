@@ -3,7 +3,7 @@
 The code in this repository is licensed under the Apache License 2.0 (see `LICENSE`).
 
 The forecast products it generates (the web pages, figures, tables and JSON/CSV files on
-the `early-warning-products` branch and the GitHub Pages site) are licensed under the
+the `products` branch and the GitHub Pages site) are licensed under the
 Creative Commons Attribution 4.0 International License (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
 
