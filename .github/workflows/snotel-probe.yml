@@ -1,0 +1,25 @@
+name: SNOTEL access probe
+
+# Test only: can this repository's runners read SNOTEL data from NRCS AWDB?
+# Not part of the daily job. Writes nothing to the products branch or the site.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/probes/snotel_probe.py, .github/workflows/snotel-probe.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe NRCS AWDB
+        run: python .github/probes/snotel_probe.py
